@@ -5,7 +5,7 @@ set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-add_executable(Heap main.cpp)
+add_executable(Heap main0.cpp)
 
 target_sources(Heap
         PRIVATE
