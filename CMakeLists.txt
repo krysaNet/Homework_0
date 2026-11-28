@@ -5,7 +5,7 @@ set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-add_executable(BST main.cpp)
+add_executable(BST main0.cpp)
 
 target_sources(BST
         PRIVATE
