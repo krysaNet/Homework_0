@@ -1,7 +1,6 @@
 module;
 
 #include <iostream>
-#include <string>
 #include <memory>
 #include <algorithm>
 #include <stdexcept>
@@ -13,7 +12,7 @@ export enum class heap_type {min_heap, max_heap};
 
 export template <typename T, heap_type type>
 class Heap {
-    static constexpr bool compare(const T& parent, const T& child) {
+    static bool compare(const T& parent, const T& child) {
         if constexpr (type == heap_type::max_heap) return child > parent;
         else return child < parent;
     }
@@ -59,35 +58,63 @@ class Heap {
     size_t len = 0;
 
     auto find_last_parent(const size_t index) const {
-        if (index <= 1) return pair<shared_ptr<node>, bool>{};
+        if (index <= 1) return std::pair<std::shared_ptr<node>, bool>{nullptr, false};
 
-        string route;
+        size_t depth = 0;
         size_t temp = index;
         while (temp > 1) {
-            route += (temp % 2 == 0) ? '0' : '1';
-            temp /= 2;
+            temp >>= 1;
+            ++depth;
         }
-        ranges::reverse(route);
 
+        size_t mask = 1ULL << (depth - 1);
         auto curr = root;
-        for (size_t i = 0; i < route.length() - 1; ++i) {
-            if (route[i] == '0') curr = curr -> left;
-            else curr = curr -> right;
+        while (mask > 1) {
+            if (index & mask) curr = curr -> right;
+            else curr = curr -> left;
+            mask >>= 1;
         }
-
-        bool is_right = (route.back() == '1');
+        bool is_right = (index & 1);
         return make_pair(curr, is_right);
     }
 
+    void insert_tree(const shared_ptr<node>& nd) {
+        if (!nd) return;
+        push(nd -> data);
+        insert_tree(nd -> left);
+        insert_tree(nd -> right);
+    }
+
 public:
+    Heap() = default;
+
+    Heap(Heap<T, type>&& other) noexcept {
+        root = std::move(other.root);
+        len = other.len;
+        other.len = 0;
+    }
+
+    Heap(const Heap<T, type>& other) {
+        insert_tree(other.root);
+    }
+
+    Heap& operator = (Heap<T, type> other) {
+        std::swap(root, other.root);
+        std::swap(len, other.len);
+        return *this;
+    }
+
+    ~Heap() = default;
+
     [[nodiscard]] size_t size() const noexcept {
         return len;
     }
+
     [[nodiscard]] bool empty() const noexcept {
         return len == 0;
     }
 
-    T top() const {
+    const T& top() const {
         if (empty()) {
             throw std::out_of_range("Heap is empty: cannot call top()");
         }
@@ -95,13 +122,15 @@ public:
     }
 
     void push(T x) {
-        ++len;
         if (!root) {
-            root = make_shared<node>(x);
+            root = make_shared<node>(std::move(x));
+            len = 1;
         }
         else {
-            auto [parent_node, is_right] = find_last_parent(len);
-            auto new_node = make_shared<node>(x, parent_node);
+            auto [parent_node, is_right] = find_last_parent(len + 1);
+            auto new_node = make_shared<node>(std::move(x), parent_node);
+
+            ++len;
 
             if (is_right) parent_node -> right = new_node;
             else parent_node -> left = new_node;
@@ -110,29 +139,46 @@ public:
         }
     }
 
-    T pop() {
+    template<heap_type OtherTp>
+    void push_other(const Heap<T, OtherTp>& other) {
+        insert_tree(other.root);
+    }
+
+    template<heap_type OtherTp>
+    void push_other(Heap<T, OtherTp>&& other) {
+        insert_tree(other.root);
+        other.root = nullptr;
+        other.len = 0;
+    }
+
+    void erase_top() {
         if (empty()) {
-            throw std::out_of_range("Heap is empty: cannot call pop()");
+            throw std::out_of_range("Heap is empty: cannot call erase_top()");
         }
-        auto x = root -> data;
         if (len == 1) {
             root = nullptr;
             len = 0;
-            return x;
+            return;
         }
 
         auto [last_parent_node, is_right] = find_last_parent(len);
-        shared_ptr<node> last_node = is_right ? last_parent_node -> right : last_parent_node -> left;
+        shared_ptr<node> last_node = is_right ? last_parent_node->right : last_parent_node->left;
 
-        root -> data = move(last_node -> data);
+        root -> data = std::move(last_node -> data);
 
         if (is_right) last_parent_node -> right = nullptr;
         else last_parent_node -> left = nullptr;
 
         --len;
-
         root -> sift_down();
+    }
 
+    T pop() {
+        if (empty()) {
+            throw std::out_of_range("Heap is empty: cannot call pop()");
+        }
+        T x = std::move(root -> data);
+        erase_top();
         return x;
     }
 };
