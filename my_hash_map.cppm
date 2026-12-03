@@ -1,7 +1,6 @@
 module;
 
-#include <algorithm>
-#include <format>
+#include <stdexcept>
 #include <forward_list>
 #include <map>
 #include <string> // for string hash
