@@ -1,14 +1,15 @@
 cmake_minimum_required(VERSION 4.3)
-project(Heap)
+project(Priority_Queue)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-add_executable(Heap main0.cpp)
+add_executable(Priority_Queue main0.cpp)
 
-target_sources(Heap
+target_sources(Priority_Queue
         PRIVATE
             FILE_SET CXX_MODULES FILES
                 my_heap.cppm
+                my_priority_queue.cppm
 )
