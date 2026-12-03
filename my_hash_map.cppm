@@ -70,6 +70,13 @@ public:
             return el.first == key;
         }) > 0;
     }
+
+    template<typename Func>
+    void for_each(Func&& f) const {
+        for (const auto& el : data) {
+            f(el);
+        }
+    }
 };
 
 template<typename X, typename Y>
@@ -108,6 +115,13 @@ public:
     template<typename K>
     bool erase(const K& key) {
         return data.erase(key) > 0;
+    }
+
+    template<typename Func>
+    void for_each(Func&& f) const {
+        for (const auto& el : data) {
+            f(el);
+        }
     }
 };
 
@@ -201,6 +215,13 @@ public:
     auto size() const noexcept {
         return count;
     }
+
+    template<typename Func>
+    void for_each(Func&& f) const {
+        std::visit([&f](const auto& b) {
+            b.for_each(std::forward<Func>(f));
+        }, data);
+    }
 };
 
 
@@ -292,6 +313,13 @@ public:
             emplace(key, std::move(val));
         } else {
             *ptr = std::move(val);
+        }
+    }
+
+    template<typename Func>
+    void for_each(Func&& f) const {
+        for (const auto& bucket : buckets) {
+            bucket.for_each(std::forward<Func>(f));
         }
     }
 
