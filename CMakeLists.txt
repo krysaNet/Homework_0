@@ -12,3 +12,6 @@ target_sources(HashMap
         FILE_SET CXX_MODULES FILES
         my_hash_map.cppm
 )
+
+# На всякий случай - чтобы include искался и через CMake
+target_include_directories(HashMap PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
