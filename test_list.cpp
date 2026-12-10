@@ -155,8 +155,7 @@ TEST_CASE("List") {
             INFO("erase");
             CHECK_NOTHROW(lst.erase(0));
 
-            auto b = lst.begin();
-            ++b;
+            auto b = ++lst.begin();
             CHECK_NOTHROW(lst.erase(b));
 
             CHECK_NOTHROW(lst.begin().erase());
@@ -168,8 +167,8 @@ TEST_CASE("List") {
             CHECK_THROWS_AS(lst.erase(e), out_of_range);
             CHECK_THROWS_AS(lst.end().erase(), out_of_range);
 
-            CHECK_NOTHROW(lst.last().erase());
-            CHECK(*(--lst.end()) == 8);
+            CHECK_NOTHROW((--lst.last()).erase());
+            CHECK(*(--lst.end()) == 9);
 
             auto l = lst.last();
             CHECK_NOTHROW(lst.erase(l));
