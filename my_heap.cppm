@@ -181,4 +181,9 @@ public:
         erase_top();
         return x;
     }
+
+    friend void swap(Heap& first, Heap& second) noexcept {
+        swap(first.root, second.root);
+        swap(first.len, second.len);
+    }
 };
