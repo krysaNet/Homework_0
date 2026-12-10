@@ -5,7 +5,7 @@ set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-add_executable(HashMap main0.cpp)
+add_executable(HashMap main0.cpp test_hash_map.cpp)
 
 target_sources(HashMap
         PRIVATE
