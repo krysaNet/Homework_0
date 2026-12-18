@@ -1,6 +1,2 @@
-#include <iostream>
-
-int main() {
-	std::cout << "Hello Yumsh!" << std::endl;
-	return 0;
-}
+#define DOCTEST_CONFIG_IMPLEMENT_WITH_MAIN
+#include "doctest.h"
