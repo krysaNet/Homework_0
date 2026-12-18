@@ -93,9 +93,19 @@ TEST_CASE("MessageService") {
     User u2{"username2"s};
     std::list<std::unique_ptr<Message>> msg_copies;
 
-    auto empty_test = [&](bool logged_in, int line) {
+    auto empty_test = [&](int line) {
         CHECK(m.pending_count() == 0);
-        CHECK(m.total_cost() == 0);
+        CHECK(m.total_cost() == doctest::Approx(0.0));
+
+        User unregistered("unregistered"s);
+
+        CHECK_THROWS_AS(
+            m.enqueue(make_unique<Letter>(u, unregistered, "msg"s, "sddr"s)),
+            std::logic_error);
+
+        CHECK_THROWS_AS(
+            m.enqueue(make_unique<Email>(u, unregistered, "msg"s, "subj"s)),
+            std::logic_error);
 
         auto inf = format("line: {}", line);
         INFO(inf);
@@ -104,7 +114,7 @@ TEST_CASE("MessageService") {
 
     {
         INFO("Empty");
-        empty_test(false, __LINE__);
+        empty_test(__LINE__);
         CHECK(m.get_users().empty());
     }
 
@@ -127,21 +137,22 @@ TEST_CASE("MessageService") {
         auto msg = make_unique<Letter>(u, u2, "msg"s, "sddr"s);
         msg_copies.push_back(make_unique<Letter>(*msg->sender(), *msg->recipient(), "msg"s, "sddr"s));
         CHECK_NOTHROW(m.enqueue(std::move(msg)));
+        CHECK(u.inbox().empty());
 
         auto msg2 = make_unique<Email>(u, u2, "msg"s, "subj"s);
         msg_copies.push_back(make_unique<Email>(*msg2->sender(), *msg2->recipient(), "msg"s, "subj"s));
-
         CHECK_NOTHROW(m.enqueue(std::move(msg2)));
+        CHECK(u.inbox().empty());
 
         CHECK(m.pending_count() == 2);
-        CHECK(m.total_cost() == 0.0+100.0);
+        CHECK(m.total_cost() == doctest::Approx(0.0+100.0));
 
         CHECK_NOTHROW(m.deliver_next());
         CHECK_NOTHROW(m.deliver_next());
 
 
     #define fail_and_break() \
-        FAIL(format("iterator is end() in line: {}, file: {}", __LINE__, __FILE__));\
+        FAIL_CHECK(format("iterator is end() in line: {}, file: {}", __LINE__, __FILE__));\
         break
 
         const auto& inbox = u2.inbox();
@@ -163,7 +174,7 @@ TEST_CASE("MessageService") {
 
     {
         INFO("No messages");
-        empty_test(true, __LINE__);
+        empty_test(__LINE__);
         CHECK(!m.get_users().empty());
     }
 }
