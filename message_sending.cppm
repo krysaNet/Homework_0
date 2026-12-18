@@ -16,7 +16,7 @@ export class User;
 
 class User {
     std::string name_;
-    std::list<std::unique_ptr<Message>> inbox_;
+    std::list<std::unique_ptr<Message>> inbox_; // because it is quick to add/delete element
 
 public:
     explicit User(std::string name) : name_(std::move(name)) {}
@@ -28,23 +28,30 @@ public:
         return name_;
     }
 
+    [[nodiscard]] const auto& inbox() const {
+        return inbox_;
+    }
+
     void receive(std::unique_ptr<Message> m);
     void send_message(/* ... */) {}
 };
 
 class Message {
     const User* sender_;
-    const User* recipient_;
+    User* recipient_; // recipient cannot be const because he will receive the message
     std::string text_;
 
 public:
-    Message(const User& sender, const User& recipient, std::string text)
+    Message(const User& sender, User& recipient, std::string text)
         : sender_(&sender), recipient_(&recipient), text_(std::move(text)) {}
 
     virtual ~Message() = default;
 
     [[nodiscard]] const User* sender() const {
         return sender_;
+    }
+    [[nodiscard]] User* recipient() {
+        return recipient_;
     }
     [[nodiscard]] const User* recipient() const {
         return recipient_;
@@ -55,6 +62,15 @@ public:
 
     [[nodiscard]] virtual MessageType type() const = 0;
     [[nodiscard]] virtual double cost() const = 0;
+
+    /// only Message attributes are compared!!!
+    friend bool operator == (const Message& a, const Message& b) {
+        return a.type() == b.type()
+            && a.text() == b.text()
+            && a.cost() == b.cost()
+            && a.sender() == b.sender()
+            && a.recipient() == b.recipient();
+    }
 };
 
 inline User::~User() = default;
@@ -70,7 +86,7 @@ export class Email: public Message {
     static constexpr double email_cost = 0.0;
 
 public:
-    Email(const User& sender, const User& recipient, std::string text, std::string subject)
+    Email(const User& sender, User& recipient, std::string text, std::string subject)
         : Message(sender, recipient, std::move(text)),
           subject_(std::move(subject)) {}
 
@@ -98,7 +114,7 @@ export class Letter: public Message {
     std::string address_;
 
 public:
-    Letter(const User& sender, const User& recipient, std::string text, std::string address)
+    Letter(const User& sender, User& recipient, std::string text, std::string address)
         : Message(sender, recipient, std::move(text)), address_(std::move(address)) {}
 
     [[nodiscard]] MessageType type() const override {
@@ -151,10 +167,17 @@ public:
         return counter;
     }
 
-    /*
     void deliver_next() {
+        if (message_queue.empty()) {
+            throw std::logic_error("No message to deliver");
+        }
         auto current = std::move(message_queue.front());
         message_queue.pop_front();
+
+        auto recip = current->recipient();
+        if (!recip) { /// защита от дурака; не тестируется
+            throw std::logic_error("recipient is null");
+        }
+        recip->receive(std::move(current));
     }
-    */
 };

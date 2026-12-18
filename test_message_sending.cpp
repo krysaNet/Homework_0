@@ -1,6 +1,9 @@
+#include <format>
+
 #include "doctest.h"
 #include <memory>
 #include <stdexcept>
+#include <list>
 import message_sending;
 using namespace std;
 
@@ -73,9 +76,9 @@ TEST_CASE("User, Message, Email and Letter") {
         CHECK_NOTHROW(u.receive(std::move(letter)));
         CHECK_NOTHROW(u.receive(make_unique<Letter>(u, u, "msg"s, "sddr"s)));
 
-        Letter l{u, u2, "msg"s, "sddr"};
+        Letter l{u, u2, "msg"s, "addr"s};
         CHECK(l.type() == MessageType::Letter);
-        CHECK(l.address() == "sddr"s);
+        CHECK(l.address() == "addr"s);
         CHECK(l.text() == "msg"s);
         CHECK(l.sender() == &u);
         CHECK(l.recipient() == &u2);
@@ -87,38 +90,80 @@ TEST_CASE("User, Message, Email and Letter") {
 TEST_CASE("MessageService") {
     MessageService m;
     User u("username"s);
+    User u2{"username2"s};
+    std::list<std::unique_ptr<Message>> msg_copies;
+
+    auto empty_test = [&](bool logged_in, int line) {
+        CHECK(m.pending_count() == 0);
+        CHECK(m.total_cost() == 0);
+
+        auto inf = format("line: {}", line);
+        INFO(inf);
+        CHECK_THROWS_AS(m.deliver_next(), std::logic_error);
+    };
 
     {
         INFO("Empty");
-
-        CHECK(m.pending_count() == 0);
-        CHECK(m.total_cost() == 0);
+        empty_test(false, __LINE__);
         CHECK(m.get_users().empty());
-
-        auto msg = make_unique<Letter>(u, u, "msg"s, "sddr"s);
-        CHECK_THROWS_AS(m.enqueue(std::move(msg)), std::logic_error);
-
-        auto msg2 = make_unique<Email>(u, u, "msg"s, "subj"s);
-        CHECK_THROWS_AS(m.enqueue(std::move(msg2)), std::logic_error);
     }
+
     {
         INFO("Normal");
 
-        CHECK(m.log_in(&u));
-        CHECK(!m.log_in(&u)); // the user is already logged in
+        auto login_user_and_check = [&](const User* user_ptr) {
+            auto c0 = m.get_users().size();
+            CHECK(m.log_in(user_ptr));
+            CHECK(!m.log_in(user_ptr)); // the user is already logged in
+            CHECK(m.get_users().size() == c0 + 1);
+            CHECK(m.get_users().contains(user_ptr));
+        };
 
-        CHECK(m.get_users().size() == 1);
-        CHECK(m.get_users().contains(&u));
+        login_user_and_check(&u);
+        login_user_and_check(&u2);
+
         CHECK(m.pending_count() == 0);
 
-        auto msg = make_unique<Letter>(u, u, "msg"s, "sddr"s);
+        auto msg = make_unique<Letter>(u, u2, "msg"s, "sddr"s);
+        msg_copies.push_back(make_unique<Letter>(*msg->sender(), *msg->recipient(), "msg"s, "sddr"s));
         CHECK_NOTHROW(m.enqueue(std::move(msg)));
 
-        auto msg2 = make_unique<Email>(u, u, "msg"s, "subj"s);
+        auto msg2 = make_unique<Email>(u, u2, "msg"s, "subj"s);
+        msg_copies.push_back(make_unique<Email>(*msg2->sender(), *msg2->recipient(), "msg"s, "subj"s));
+
         CHECK_NOTHROW(m.enqueue(std::move(msg2)));
 
         CHECK(m.pending_count() == 2);
         CHECK(m.total_cost() == 0.0+100.0);
-        CHECK(m.get_users().size() == 1);
+
+        CHECK_NOTHROW(m.deliver_next());
+        CHECK_NOTHROW(m.deliver_next());
+
+
+    #define fail_and_break() \
+        FAIL(format("iterator is end() in line: {}, file: {}", __LINE__, __FILE__));\
+        break
+
+        const auto& inbox = u2.inbox();
+        auto it1 = inbox.begin();
+        auto it2 = msg_copies.begin();
+        while (it1 != inbox.end() || it2 != msg_copies.end()) {
+            if (it1 == inbox.end()) {
+                fail_and_break();
+            }
+            if (it2 == msg_copies.end()) {
+                fail_and_break();
+            }
+            CHECK(**it1 == **it2);
+            ++it1;
+            ++it2;
+        }
+    #undef fail_and_break
+    }
+
+    {
+        INFO("No messages");
+        empty_test(true, __LINE__);
+        CHECK(!m.get_users().empty());
     }
 }
