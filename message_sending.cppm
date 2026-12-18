@@ -3,6 +3,7 @@ module;
 #include <list>
 #include <string>
 #include <memory>
+#include <set>
 
 export module message_sending;
 using namespace std::literals::string_literals;
@@ -42,11 +43,11 @@ public:
 
     virtual ~Message() = default;
 
-    [[nodiscard]] const User& sender() const {
-        return *sender_;
+    [[nodiscard]] const User* sender() const {
+        return sender_;
     }
-    [[nodiscard]] const User& recipient() const {
-        return *recipient_;
+    [[nodiscard]] const User* recipient() const {
+        return recipient_;
     }
     [[nodiscard]] const std::string& text() const {
         return text_;
@@ -113,3 +114,47 @@ public:
     }
 };
 
+
+
+
+export class MessageService {
+    // list is like std::queue, but we can access any element - we need to calculate the total cost
+    // and it is illogical to store and update it (total cost) because it won't be used really often
+    std::list<std::unique_ptr<Message>> message_queue;
+    std::set<const User*> users;
+
+public:
+    auto log_in(const User* u) {
+        return users.insert(u).second;
+    }
+
+    [[nodiscard]] const auto& get_users() const {
+        return users;
+    }
+
+    void enqueue(std::unique_ptr<Message> msg) {
+        if (!users.contains(msg->recipient())) {
+            throw std::logic_error("No such user");
+        }
+        message_queue.push_back(std::move(msg));
+    }
+
+    [[nodiscard]] size_t pending_count() const {
+        return message_queue.size();
+    }
+
+    [[nodiscard]] double total_cost() const {
+        double counter = 0.0;
+        for (const auto& message : message_queue) {
+            counter += message->cost();
+        }
+        return counter;
+    }
+
+    /*
+    void deliver_next() {
+        auto current = std::move(message_queue.front());
+        message_queue.pop_front();
+    }
+    */
+};
