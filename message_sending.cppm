@@ -175,7 +175,7 @@ public:
         message_queue.pop_front();
 
         auto recip = current->recipient();
-        if (!recip) { /// защита от дурака; не тестируется
+        if (!recip) { /// unreacheable. Just to avoid errors in the future
             throw std::logic_error("recipient is null");
         }
         recip->receive(std::move(current));
